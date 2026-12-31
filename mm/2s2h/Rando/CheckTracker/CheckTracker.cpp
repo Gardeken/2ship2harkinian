@@ -743,6 +743,73 @@ void OnFileLoad() {
     initializeSceneChecks();
 }
 
+nlohmann::json GetCheckTrackerStateJson() {
+    nlohmann::json result;
+    bool isSaveLoaded = gPlayState != NULL && gSaveContext.gameMode == GAMEMODE_NORMAL && IS_RANDO;
+    result["randoActive"] = isSaveLoaded;
+    result["currentSceneId"] = gPlayState != NULL ? static_cast<int>(gPlayState->sceneId) : -1;
+    result["scenes"] = nlohmann::json::array();
+
+    if (!isSaveLoaded) {
+        result["totalChecks"] = 0;
+        result["obtainedChecks"] = 0;
+        return result;
+    }
+
+    RefreshChecksInLogic();
+
+    uint32_t totalChecks = 0;
+    uint32_t totalObtained = 0;
+
+    for (auto& sceneId : sortedSceneIds) {
+        if (sceneId == SCENE_MAX) {
+            continue;
+        }
+
+        auto& unfilteredChecks = sceneChecks[sceneId];
+        if (unfilteredChecks.empty()) {
+            continue;
+        }
+
+        nlohmann::json sceneJson;
+        sceneJson["id"] = static_cast<int>(sceneId);
+        sceneJson["name"] = GetCheckTrackerSceneName(sceneId);
+        sceneJson["checks"] = nlohmann::json::array();
+
+        uint32_t sceneObtained = 0;
+        for (auto& checkId : unfilteredChecks) {
+            const auto& randoSaveCheck = RANDO_SAVE_CHECKS[checkId];
+            bool obtained = randoSaveCheck.obtained;
+            bool skipped = randoSaveCheck.skipped;
+            bool inLogic = checksInLogic.contains(checkId);
+
+            if (obtained || skipped) {
+                sceneObtained++;
+            }
+
+            sceneJson["checks"].push_back({
+                { "id", static_cast<int>(checkId) },
+                { "name", Rando::StaticData::CheckNames[checkId] },
+                { "obtained", obtained },
+                { "skipped", skipped },
+                { "inLogic", inLogic },
+                { "type", static_cast<int>(Rando::StaticData::Checks[checkId].randoCheckType) },
+            });
+        }
+
+        sceneJson["obtained"] = sceneObtained;
+        sceneJson["total"] = unfilteredChecks.size();
+        totalObtained += sceneObtained;
+        totalChecks += unfilteredChecks.size();
+
+        result["scenes"].push_back(sceneJson);
+    }
+
+    result["totalChecks"] = totalChecks;
+    result["obtainedChecks"] = totalObtained;
+    return result;
+}
+
 } // namespace CheckTracker
 
 } // namespace Rando

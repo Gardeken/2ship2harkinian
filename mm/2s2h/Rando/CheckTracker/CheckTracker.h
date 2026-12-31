@@ -2,6 +2,7 @@
 #define RANDO_CHECK_TRACKER_H
 
 #include "Rando/Rando.h"
+#include <nlohmann/json.hpp>
 #include <ship/window/gui/GuiWindow.h>
 
 namespace Rando {
@@ -10,6 +11,7 @@ namespace CheckTracker {
 
 void Init();
 void OnFileLoad();
+nlohmann::json GetCheckTrackerStateJson();
 
 class CheckTrackerWindow : public Ship::GuiWindow {
   public:
