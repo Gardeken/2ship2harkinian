@@ -4,11 +4,13 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#ifndef _WINSOCKAPI_
 #include <winsock2.h>
-#include <ws2tcpip.h>
+#endif
 #pragma comment(lib, "ws2_32.lib")
 using SocketType = SOCKET;
 constexpr SocketType kInvalidSocket = INVALID_SOCKET;
+using SockLenType = int;
 #else
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -16,6 +18,7 @@ constexpr SocketType kInvalidSocket = INVALID_SOCKET;
 #include <unistd.h>
 using SocketType = int;
 constexpr SocketType kInvalidSocket = -1;
+using SockLenType = socklen_t;
 #endif
 
 #include "ItemTracker/ItemTracker.h"
@@ -523,7 +526,7 @@ void ServerLoop(uint16_t port) {
 
     while (sRunning) {
         sockaddr_in clientAddr{};
-        socklen_t clientLen = sizeof(clientAddr);
+        SockLenType clientLen = sizeof(clientAddr);
         SocketType client = accept(sListenSocket, reinterpret_cast<sockaddr*>(&clientAddr), &clientLen);
         if (client == kInvalidSocket) {
             if (!sRunning) {
