@@ -1,13 +1,4 @@
 #include "TrackerHttpServer.h"
-#include "ItemTracker/ItemTracker.h"
-#include "2s2h/Rando/CheckTracker/CheckTracker.h"
-
-#include <atomic>
-#include <chrono>
-#include <mutex>
-#include <string>
-#include <thread>
-#include <nlohmann/json.hpp>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -26,6 +17,16 @@ constexpr SocketType kInvalidSocket = INVALID_SOCKET;
 using SocketType = int;
 constexpr SocketType kInvalidSocket = -1;
 #endif
+
+#include "ItemTracker/ItemTracker.h"
+#include "2s2h/Rando/CheckTracker/CheckTracker.h"
+
+#include <atomic>
+#include <chrono>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <nlohmann/json.hpp>
 
 namespace TrackerHttpServer {
 
