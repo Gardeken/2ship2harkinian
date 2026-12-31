@@ -1,5 +1,6 @@
 #include "ItemTracker.h"
 #include "ItemTrackerSettings.h"
+#include "2s2h/Enhancements/Trackers/TrackerHttpServer.h"
 
 #include "2s2h/BenGui/UIWidgets.hpp"
 #include "Rando/Rando.h"
@@ -483,6 +484,7 @@ void DrawItemTrackerGroup(TrackerGroup& trackerGroup) {
 }
 
 void ItemTrackerWindow::Draw() {
+    TrackerHttpServer::Update();
     if (!IsVisible()) {
         return;
     }
@@ -583,3 +585,106 @@ static RegisterShipInitFunc initFunc(
         });
     },
     { CVAR_NAME_VISIBILITY_MODE });
+
+nlohmann::json GetItemTrackerStateJson() {
+    bool isSaveLoaded = gPlayState != NULL && gSaveContext.gameMode == GAMEMODE_NORMAL;
+    nlohmann::json result;
+    result["saveLoaded"] = isSaveLoaded;
+    result["groups"] = nlohmann::json::array();
+
+    for (const auto& group : itemTrackerGroups) {
+        nlohmann::json groupJson;
+        groupJson["name"] = group.name;
+        groupJson["columns"] = group.columns;
+        groupJson["items"] = nlohmann::json::array();
+
+        for (const auto& [itemType, itemId] : group.items) {
+            bool obtained = false;
+            if (isSaveLoaded) {
+                switch (itemType) {
+                    case TRACKER_ITEM_RANDO: {
+                        RandoItemId randoItemId = (RandoItemId)itemId;
+                        switch (randoItemId) {
+                            case RI_GS_TOKEN_SWAMP:
+                                obtained = Inventory_GetSkullTokenCount(SCENE_KINSTA1) > 0;
+                                break;
+                            case RI_GS_TOKEN_OCEAN:
+                                obtained = Inventory_GetSkullTokenCount(SCENE_KINDAN2) > 0;
+                                break;
+                            case RI_WOODFALL_SMALL_KEY:
+                                obtained = DUNGEON_KEY_COUNT(DUNGEON_SCENE_INDEX_WOODFALL_TEMPLE) > 0;
+                                break;
+                            case RI_SNOWHEAD_SMALL_KEY:
+                                obtained = DUNGEON_KEY_COUNT(DUNGEON_SCENE_INDEX_SNOWHEAD_TEMPLE) > 0;
+                                break;
+                            case RI_GREAT_BAY_SMALL_KEY:
+                                obtained = DUNGEON_KEY_COUNT(DUNGEON_SCENE_INDEX_GREAT_BAY_TEMPLE) > 0;
+                                break;
+                            case RI_STONE_TOWER_SMALL_KEY:
+                                obtained = DUNGEON_KEY_COUNT(DUNGEON_SCENE_INDEX_STONE_TOWER_TEMPLE) > 0;
+                                break;
+                            case RI_WOODFALL_STRAY_FAIRY:
+                                obtained = gSaveContext.save.saveInfo.inventory.strayFairies[DUNGEON_SCENE_INDEX_WOODFALL_TEMPLE] > 0;
+                                break;
+                            case RI_SNOWHEAD_STRAY_FAIRY:
+                                obtained = gSaveContext.save.saveInfo.inventory.strayFairies[DUNGEON_SCENE_INDEX_SNOWHEAD_TEMPLE] > 0;
+                                break;
+                            case RI_GREAT_BAY_STRAY_FAIRY:
+                                obtained = gSaveContext.save.saveInfo.inventory.strayFairies[DUNGEON_SCENE_INDEX_GREAT_BAY_TEMPLE] > 0;
+                                break;
+                            case RI_STONE_TOWER_STRAY_FAIRY:
+                                obtained = gSaveContext.save.saveInfo.inventory.strayFairies[DUNGEON_SCENE_INDEX_STONE_TOWER_TEMPLE] > 0;
+                                break;
+                            case RI_TRIFORCE_PIECE:
+                                obtained = gSaveContext.save.shipSaveInfo.rando.foundTriforcePieces > 0;
+                                break;
+                            case RI_SONG_SARIA:
+                                obtained = gSaveContext.save.shipSaveInfo.rando.sariaHintsAvailable > 0;
+                                break;
+                            case RI_MOONS_TEAR:
+                            case RI_DEED_LAND:
+                            case RI_DEED_SWAMP:
+                            case RI_DEED_MOUNTAIN:
+                            case RI_DEED_OCEAN:
+                            case RI_ROOM_KEY:
+                            case RI_LETTER_TO_MAMA:
+                            case RI_LETTER_TO_KAFEI:
+                            case RI_PENDANT_OF_MEMORIES:
+                                obtained = IsTradeItemObtained(randoItemId);
+                                break;
+                            default:
+                                obtained = !Rando::IsItemObtainable(randoItemId);
+                                break;
+                        }
+                    } break;
+                    case TRACKER_ITEM_SLOT:
+                        obtained = gSaveContext.save.saveInfo.inventory.items[itemId] != ITEM_NONE;
+                        break;
+                    case TRACKER_ITEM_SWORD:
+                        obtained = GET_CUR_EQUIP_VALUE(EQUIP_TYPE_SWORD) > EQUIP_VALUE_SWORD_NONE;
+                        break;
+                    case TRACKER_ITEM_SHIELD:
+                        obtained = GET_CUR_EQUIP_VALUE(EQUIP_TYPE_SHIELD) > EQUIP_VALUE_SHIELD_NONE;
+                        break;
+                    case TRACKER_ITEM_WALLET:
+                        obtained = CUR_UPG_VALUE(UPG_WALLET) > 0;
+                        break;
+                    case TRACKER_ITEM_MAGIC:
+                        obtained = gSaveContext.save.saveInfo.playerData.isMagicAcquired;
+                        break;
+                }
+            }
+
+            groupJson["items"].push_back({
+                { "name", GetItemTrackerItemName(itemType, itemId) },
+                { "type", static_cast<int>(itemType) },
+                { "id", itemId },
+                { "obtained", obtained },
+            });
+        }
+
+        result["groups"].push_back(groupJson);
+    }
+
+    return result;
+}

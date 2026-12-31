@@ -1,5 +1,6 @@
 #include <vector>
 #include <imgui.h>
+#include <nlohmann/json.hpp>
 #include "ship/window/gui/GuiWindow.h"
 
 #define ITEM_TEXTURE_SIZE 46.0f
@@ -37,6 +38,7 @@ extern std::vector<TrackerGroup> itemTrackerGroups;
 extern u32 GetVanillaItemIdForSlot(u32 slot);
 extern bool DrawItemTrackerSlot(TrackerItemType itemType, u32 itemId, float scale, bool clickable);
 extern std::string GetItemTrackerItemName(TrackerItemType itemType, u32 itemId);
+extern nlohmann::json GetItemTrackerStateJson();
 
 class ItemTrackerWindow : public Ship::GuiWindow {
   public:
